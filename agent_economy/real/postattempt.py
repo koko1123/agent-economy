@@ -200,15 +200,20 @@ def ship(d: Data, a: int, t: int, penalty: float) -> float:
     return d.value[t] if o.correct else -penalty * d.value[t]
 
 
-def planner(d: Data, m: Model, t: int, penalty: float, **_) -> float:
-    """Pick by track record, ship the answer. A visible non-answer goes to the next agent."""
+def planner(d: Data, m: Model, t: int, penalty: float, log: list | None = None, **_) -> float:
+    """Pick by track record, ship the answer. A visible non-answer goes to the next agent.
+
+    `log`, here and in evidence_auction, collects (agent, usd, what happened) for display."""
+    log = [] if log is None else log
     breakeven, spent = penalty / (1 + penalty), 0.0
     for a in m.ranked(t, penalty)[:3]:
         if m.prior(a, t) < breakeven:
             break
         spent += d.obs[a][t].usd
         if d.obs[a][t].answer is not None:
+            log.append((a, d.obs[a][t].usd, 'shipped'))
             return ship(d, a, t, penalty) - spent
+        log.append((a, d.obs[a][t].usd, 'no answer'))
     return -spent
 
 
@@ -269,11 +274,12 @@ def attempt_then_bid(d: Data, m: Model, t: int, penalty: float, signal: str, thr
     return -spent
 
 
-def evidence_auction(d: Data, m: Model, t: int, penalty: float, threshold: float, k: int, pool: list[int], **_) -> float:
+def evidence_auction(d: Data, m: Model, t: int, penalty: float, threshold: float, k: int, pool: list[int], log: list | None = None, **_) -> float:
     """Cheap agents attempt one at a time and each bid carries its evidence: agreement with an
     earlier bidder, or failing that the agent's own second attempt. The first bid that clears
     the threshold wins. No credible bid: escalate by track record, and an escalated answer that
     matches a cheap bidder's is taken as confirmed."""
+    log = [] if log is None else log
     breakeven, spent = penalty / (1 + penalty), 0.0
     speculators = m.ranked(t, penalty, pool)[:k]
     answers: dict = defaultdict(list)
@@ -282,19 +288,23 @@ def evidence_auction(d: Data, m: Model, t: int, penalty: float, threshold: float
         o = d.obs[a][t]
         spent += o.usd
         if o.answer is None:
+            log.append((a, o.usd, 'no answer'))
             continue
         answers[o.answer].append(a)
         if len(answers[o.answer]) >= 2:
-            p = m.p_cons[min(len(answers[o.answer]), 3)]
+            p, cost, note = m.p_cons[min(len(answers[o.answer]), 3)], o.usd, 'matches an earlier bid'
         elif o.has2:
             spent += o.usd2
-            p = m.p_agree[a][o.answer2 == o.answer]
+            p, cost = m.p_agree[a][o.answer2 == o.answer], o.usd + o.usd2
+            note = 'two attempts agree' if o.answer2 == o.answer else 'two attempts differ'
         else:
-            p = m.prior(a, t)
+            p, cost, note = m.prior(a, t), o.usd, 'one attempt'
         if p > best[0]:
             best = (p, a)
         if p >= threshold:
+            log.append((a, cost, note + ', shipped'))
             return ship(d, a, t, penalty) - spent
+        log.append((a, cost, note))
     for a in m.ranked(t, penalty):
         if a in speculators:
             continue
@@ -303,8 +313,11 @@ def evidence_auction(d: Data, m: Model, t: int, penalty: float, threshold: float
         o = d.obs[a][t]
         spent += o.usd
         if o.answer is not None:
+            log.append((a, o.usd, 'escalated, shipped'))
             return ship(d, a, t, penalty) - spent
+        log.append((a, o.usd, 'escalated, no answer'))
     if best[1] is not None and best[0] >= breakeven:
+        log.append((best[1], 0.0, 'best bid, shipped'))
         return ship(d, best[1], t, penalty) - spent
     return -spent
 
