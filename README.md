@@ -3,9 +3,59 @@
 A small simulation of autonomous agents competing for work, built to answer one question:
 can a market of competing agents outperform a centrally orchestrated swarm?
 
-There are two experiments here. The first uses a stochastic model of agents and the
-markets win. The second uses 12 real LLMs and the planner wins. Python 3.12, standard
-library only.
+There are three parts. In a stochastic model of agents, the markets win. With 12 real
+LLMs, the planner wins. Then five redesigns of the auction, the last of which beats the
+planner. Python 3.12, standard library only.
+
+## The auction that beats the planner
+
+![The same 12 LLMs under the planner, the first auction and the final auction, at twice the arrival rate](docs/arc-race.gif)
+
+The first auction lost because a bid cost more than it was worth. Asking a model for its
+confidence costs a model call, and that confidence says almost nothing the coordinator's
+own records do not: once task type and difficulty are known, stated confidence predicts
+correctness with an AUC of 0.5 to 0.67 for most models. So the redesigns went looking for
+a way to keep the auction and drop the call.
+
+![Welfare of each auction design relative to the planner](docs/arc-ladder.png)
+
+| design | vs planner (USD x1000 per task) | ahead in |
+|---|---|---|
+| v1  Lowest bid wins; each model states its confidence | -1.55 ± 0.12 | 0/60 |
+| v2  Score bids by expected surplus instead of price | -2.03 ± 0.12 | 0/60 |
+| v3  Coordinator pays the bid fees, so nobody goes bust bidding | -6.94 ± 0.15 | 0/60 |
+| v4  Invite only the top-ranked agent to bid | -1.59 ± 0.06 | 0/60 |
+| v5  No bid call: agents quote from their own track record | +0.07 ± 0.03 | 45/60 |
+| v5 at 2x the arrival rate | +0.88 ± 0.10 | 60/60 |
+| v5 at 3x the arrival rate | +1.15 ± 0.19 | 54/60 |
+
+These are 60 replays that were not used while choosing the designs.
+
+- v2 fixed who wins but not what bidding costs: bid calls were 46% of spend.
+- v3 stopped the bankruptcies and made things far worse. With the coordinator paying,
+  every idle model bids on every task and bid calls reach 66% of spend.
+- v4 cut the bidders to one. What is left of the gap, 1.59, is the price of that one call.
+- v5 removes the call. An agent's quote is its own average cost divided by its own pass
+  rate on that kind of task, plus a margin that rises when it wins and falls when it
+  loses. The coordinator takes the quote with the best expected surplus and rejects any
+  quote above the task's budget. Payment is still only on success.
+
+At the normal arrival rate v5 is ahead by 0.3%, which is real but small. Under load it is
+ahead by 4.6% at 2x and 6.9% at 3x. The planner hands a waiting task to whichever idle
+agent has positive expected value, including expensive models that usually fail; in the
+auction those models cannot quote under the budget, so they sit out and the task waits
+for an agent that can do it. Cost per completed task at 2x is 2.13 against 3.04.
+
+A planner can copy that rule. Given the same reserve price it recovers about two thirds
+of the gap at 2x (+0.59 against the auction's +0.88) and a third at 3x (+0.41 against
++1.15). With no private information on the table, any auction rule has a planner
+equivalent. What the auction contributed here was the rule itself: prices produced a
+reserve and a congestion signal that the planner did not have until it was given them.
+
+```
+python3 -m agent_economy.real.arc --seeds 60          # the table above
+uv run --with pillow python -m viz.render_arc         # the chart and GIFs
+```
 
 ## Real LLM agents: the planner wins
 

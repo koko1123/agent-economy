@@ -38,6 +38,14 @@ class Cfg:
     charge_bids: bool = True  # count the cost and latency of the bid calls themselves
     bid_deadline: float = 10.0  # seconds the auction stays open; later bids are paid for but ignored
     recalibrate: bool = False  # bidders rescale their stated confidence by their own track record
+    # Options for the redesigned auction (mechanism 'surplus').
+    shortlist: int = 0  # invite only the k agents the coordinator's records rank highest; 0 invites all
+    coordinator_pays_bids: bool = False  # bid calls are paid by the coordinator, not out of agent capital
+    relative_confidence: bool = True  # read a bid's confidence relative to that agent's usual confidence
+    planner_hurdle: float = 0.0  # planner holds a task unless expected value is this multiple of cost
+    batch_clear: bool = False  # match all open tasks and idle agents together, best pairing first
+    margin_up: float = 1.05  # how fast a winning agent raises its margin
+    standing_bids: bool = False  # agents quote from their own track record; no model call to bid
 
 
 @dataclass
@@ -144,6 +152,8 @@ def simulate(mechanism: str, m: Matrix, cfg: Cfg, seed: int, trace: list | None 
     margin = [0.2] * n_agents
     correction = [1.0] * n_agents  # each agent's running ratio of actual to self-estimated cost
     claimed = [0.0] * n_agents  # sum of stated confidence over the jobs each agent has finished
+    conf_sum = [0.0] * n_agents  # stated confidence over every bid the coordinator has seen
+    conf_n = [0] * n_agents
     passes = [0] * n_agents
     busy_until = [0.0] * n_agents
     busy_from = [0.0] * n_agents
@@ -213,8 +223,58 @@ def simulate(mechanism: str, m: Matrix, cfg: Cfg, seed: int, trace: list | None 
             queue.append(next_arrival)
             next_arrival += 1
 
+        batched = cfg.batch_clear and (mechanism == 'central' or (mechanism == 'surplus' and cfg.standing_bids))
+        if batched:
+            still_open = []
+            for s in queue:
+                if clock - arrivals[s] > cfg.max_wait:
+                    state[s] = 'expired'
+                    n_expired += 1
+                else:
+                    still_open.append(s)
+            queue = still_open
+            idle = [a for a in range(n_agents) if alive[a] and busy_until[a] <= clock]
+            pairs, quoted = [], set()
+            for s in queue if idle else ():
+                task = m.tasks[picks[s]]
+                kind = kinds[task.type]
+                cell_id = kind * BANDS + band(task.difficulty)
+                value = budget[s] * cfg.value_multiple
+                for a in idle:
+                    if a in failed_by[s]:
+                        continue
+                    p_in, p_out = m.prices[m.agents[a]]
+                    cost = ledger.mean_cost(a, kind, (300 * p_in + 1000 * p_out) / 1e6)
+                    p = ledger.pass_rate(a, cell_id)
+                    if mechanism == 'central':
+                        score = p * value - cost * (1 + cfg.central_fee)
+                        if score > 0 and p * value >= cfg.planner_hurdle * cost:
+                            pairs.append((score, s, a, 0.0))
+                        continue
+                    if capital[a] < cost:
+                        continue
+                    quoted.add(a)
+                    ask = cost / max(0.01, p) * (1 + margin[a])
+                    if ask <= budget[s] and p * (value - ask) > 0:
+                        pairs.append((p * (value - ask), s, a, ask))
+            pairs.sort(key=lambda pair: -pair[0])
+            used_agents, used_tasks = set(), set()
+            for _, s, a, ask in pairs:
+                if a in used_agents or s in used_tasks:
+                    continue
+                used_agents.add(a)
+                used_tasks.add(s)
+                busy_from[a] = clock
+                busy_until[a] = clock + m.cells[a][picks[s]].seconds
+                wins[a] += 1
+                state[s] = 'running'
+                jobs.append(Job(s, a, ask, busy_until[a]))
+            for a in quoted:  # the price of a busy agent's time rises, an idle one's falls
+                margin[a] = min(3.0, margin[a] * cfg.margin_up + 0.005) if a in used_agents else max(0.0, margin[a] * 0.97)
+            queue = [s for s in queue if s not in used_tasks]
+
         waiting = []
-        for s in queue:
+        for s in () if batched else queue:
             if clock - arrivals[s] > cfg.max_wait:
                 state[s] = 'expired'
                 n_expired += 1
@@ -228,23 +288,48 @@ def simulate(mechanism: str, m: Matrix, cfg: Cfg, seed: int, trace: list | None 
                 waiting.append(s)
                 continue
             winner, price, wait = None, 0.0, 0.0
-            if mechanism == 'central':
-                def net(a: int) -> float:
-                    p_in, p_out = m.prices[m.agents[a]]
-                    prior = (300 * p_in + 1000 * p_out) / 1e6  # public token prices, typical task size
-                    return ledger.pass_rate(a, cell_id) * value - ledger.mean_cost(a, kind, prior) * (1 + cfg.central_fee)
 
-                best = max(idle, key=net)
-                if net(best) > 0:
-                    winner = best
+            def net(a: int) -> float:
+                p_in, p_out = m.prices[m.agents[a]]
+                prior = (300 * p_in + 1000 * p_out) / 1e6  # public token prices, typical task size
+                return ledger.pass_rate(a, cell_id) * value - ledger.mean_cost(a, kind, prior) * (1 + cfg.central_fee)
+
+            if mechanism == 'central':
+                def clears(a: int) -> bool:
+                    p_in, p_out = m.prices[m.agents[a]]
+                    cost = ledger.mean_cost(a, kind, (300 * p_in + 1000 * p_out) / 1e6)
+                    return ledger.pass_rate(a, cell_id) * value >= cfg.planner_hurdle * cost
+
+                eligible = [a for a in idle if clears(a)]
+                if eligible:
+                    best = max(eligible, key=net)
+                    if net(best) > 0:
+                        winner = best
             else:
                 bids = []
-                for a in idle:
+                invited = idle
+                if mechanism == 'surplus' and cfg.shortlist:
+                    invited = sorted(idle, key=net, reverse=True)[: cfg.shortlist]
+                for a in invited:
                     cell = m.cells[a][picks[s]]
+                    if mechanism == 'surplus' and cfg.standing_bids:
+                        # A quote from the agent's own record of costs and passes. Free and instant.
+                        p_in, p_out = m.prices[m.agents[a]]
+                        cost = ledger.mean_cost(a, kind, (300 * p_in + 1000 * p_out) / 1e6)
+                        ask = cost / max(0.01, ledger.pass_rate(a, cell_id)) * (1 + margin[a])
+                        if capital[a] >= cost and ask <= budget[s]:
+                            bids.append((a, ask))
+                        elif capital[a] >= cost:
+                            margin[a] = max(0.0, margin[a] * 0.97)
+                        continue
                     if a not in has_bid[s]:  # reading the task and answering the bid call costs real money
                         has_bid[s].add(a)
+                        if cell.confidence is not None:
+                            conf_sum[a] += cell.confidence
+                            conf_n[a] += 1
                         if cfg.charge_bids:
-                            capital[a] -= cell.bid_usd
+                            if not (mechanism == 'surplus' and cfg.coordinator_pays_bids):
+                                capital[a] -= cell.bid_usd
                             burn[s] += cell.bid_usd
                             bid_burn += cell.bid_usd
                             welfare -= cell.bid_usd
@@ -270,7 +355,24 @@ def simulate(mechanism: str, m: Matrix, cfg: Cfg, seed: int, trace: list | None 
                         margin[a] = max(0.0, margin[a] * 0.97)
                         continue
                     bids.append((a, ask))
-                if bids:
+                if bids and mechanism == 'surplus':
+                    # Score each bid by the coordinator's expected surplus. The chance of a pass comes from the
+                    # coordinator's own records, nudged by how confident this agent is compared with its usual.
+                    def surplus(ab: tuple) -> float:
+                        a, ask = ab
+                        p = ledger.pass_rate(a, cell_id)
+                        if cfg.relative_confidence and not cfg.standing_bids and conf_n[a]:
+                            p = min(1.0, p * m.cells[a][picks[s]].confidence / (conf_sum[a] / conf_n[a]))
+                        return p * (value - ask)
+
+                    best_bid = max(bids, key=surplus)
+                    if surplus(best_bid) > 0:
+                        winner, price = best_bid
+                    else:
+                        bids = []
+                    for a, _ in bids:
+                        margin[a] = min(3.0, margin[a] * 1.05 + 0.005) if a == winner else max(0.0, margin[a] * 0.97)
+                elif bids:
                     if mechanism == 'lowest_price':
                         winner, price = min(bids, key=lambda ab: ab[1])
                     else:
@@ -286,7 +388,8 @@ def simulate(mechanism: str, m: Matrix, cfg: Cfg, seed: int, trace: list | None 
             wins[winner] += 1
             state[s] = 'running'
             jobs.append(Job(s, winner, price, busy_until[winner]))
-        queue = waiting
+        if not batched:
+            queue = waiting
         if trace is not None:
             trace.append(
                 {

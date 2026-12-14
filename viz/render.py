@@ -17,12 +17,22 @@ S = 2  # supersample factor
 SURFACE, TILE, TILE_DIM, GRID = '#15171c', '#1f2229', '#191b20', '#2c3038'
 TEXT, MUTED = '#eef0f3', '#9aa0ab'
 PASS, FAIL = '#0aac23', '#eb6263'
-COLOR = {'central': '#338ced', 'lowest_price': '#e76624', 'reputation': '#00a888'}
-NAME = {'central': 'Central planner', 'lowest_price': 'Lowest-price auction', 'reputation': 'Reputation-weighted auction'}
+COLOR = {'central': '#338ced', 'lowest_price': '#e76624', 'reputation': '#00a888', 'planner': '#338ced', 'v1': '#e76624', 'v5': '#00a888'}
+NAME = {
+    'central': 'Central planner',
+    'lowest_price': 'Lowest-price auction',
+    'reputation': 'Reputation-weighted auction',
+    'planner': 'Central planner',
+    'v1': 'Auction v1: models bid',
+    'v5': 'Auction v5: track-record quotes',
+}
 RULE = {
     'central': 'Planner assigns from its own records. Pays cost + 10%.',
     'lowest_price': 'Lowest bid wins. Paid only if the work passes.',
     'reputation': 'Best reputation² ÷ bid wins. Paid only on a pass.',
+    'planner': 'Planner assigns from its own records. Pays cost + 10%.',
+    'v1': 'Each model states its confidence. Lowest bid wins.',
+    'v5': 'No bid call. Quote = own cost ÷ own pass rate.',
 }
 PANEL_W, GUTTER, HEIGHT = 400, 20, 720
 

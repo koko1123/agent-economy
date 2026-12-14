@@ -100,7 +100,7 @@ a { color: inherit; }
 <main>
 <header>
   <h1>Can a market of agents beat a central planner?</h1>
-  <p class="muted">Two experiments on the same question. With 12 real LLMs the planner wins. With simulated agents that know their own odds, the markets win. Source: <a href="https://github.com/koko1123/agent-economy">github.com/koko1123/agent-economy</a></p>
+  <p class="muted">Three parts. With 12 real LLMs the planner beats the obvious auction. A redesigned auction then beats the planner. With simulated agents that know their own odds, the markets win. Source: <a href="https://github.com/koko1123/agent-economy">github.com/koko1123/agent-economy</a></p>
 </header>
 
 <section>
@@ -122,6 +122,26 @@ a { color: inherit; }
     <li>Claude Opus 5.5 and Claude Sonnet 5.5, the two most accurate agents, went bust in every auction replay checked. They pay to bid on every task and are undercut on almost all of them.</li>
     <li>The planner stayed ahead in all 10 variants tried, including free bids, bidders that correct their confidence from their own record, and 10x capital. The closest the market got was 3% behind.</li>
     <li>This is a replay over recorded calls, not a live market, and the tasks are synthetic puzzles.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Redesigning the auction until it wins</h2>
+  <p class="muted small" style="margin-bottom:12px">Five auction designs against the same planner, on 60 replays not used while designing. The first four keep the bid call and lose. The fifth drops it: each agent quotes its own average cost divided by its own pass rate, and the coordinator takes the best expected surplus under the task's budget.</p>
+  <div class="findings" aria-label="Auction redesign findings" style="margin-bottom:16px">
+    <div class="finding"><b>+0.3%</b><span class="small">welfare for the final auction over the planner at the normal arrival rate, ahead in 45 of 60 replays.</span></div>
+    <div class="finding"><b>+4.6%</b><span class="small">at twice the arrival rate, ahead in 60 of 60.</span></div>
+    <div class="finding"><b>+6.9%</b><span class="small">at three times the arrival rate, ahead in 54 of 60.</span></div>
+    <div class="finding"><b>AUC 0.5 to 0.67</b><span class="small">how well stated confidence predicts correctness for most models once task type and difficulty are known. The bid call bought almost nothing.</span></div>
+  </div>
+  <div class="shots">
+    <img src="arc-race.gif" alt="Animated replay at twice the arrival rate: the planner, the first auction with a backlog of over 300 tasks, and the final auction finishing slightly ahead of the planner.">
+    <img src="arc-ladder.png" alt="Bar chart of each auction design relative to the planner: v1 -1.55, v2 -2.03, v3 -6.94, v4 -1.59, v5 +0.07, v5 at 2x +0.88, v5 at 3x +1.15.">
+  </div>
+  <ul style="margin-top:14px">
+    <li>Paying the bid fees for the agents made it worse: every idle model then bids on every task and bid calls reach 66% of spend.</li>
+    <li>Under load the planner hands waiting tasks to expensive models that usually fail. In the final auction those models cannot quote under the budget, so they sit out.</li>
+    <li>A planner given the same reserve price recovers about two thirds of the gap at 2x. With no private information, any auction rule has a planner equivalent.</li>
   </ul>
 </section>
 
