@@ -51,6 +51,7 @@ class Agent:
     bias: float  # >0 means overconfident
     capital: float
     margin: float = 0.2
+    busy_from: int = 0
     busy_until: int = 0
     alive: bool = True
     revenue: float = 0.0
@@ -250,7 +251,8 @@ def select(mechanism: str, task: Task, idle: list[Agent], ledger: Ledger, cfg: C
     return winner
 
 
-def simulate(mechanism: str, cfg: Config, seed: int) -> dict:
+def simulate(mechanism: str, cfg: Config, seed: int, trace: list | None = None) -> dict:
+    """Run one mechanism. If `trace` is a list, a per-tick snapshot is appended to it."""
     agents = make_agents(cfg, random.Random(f'agents-{seed}'))
     stream = make_tasks(cfg, random.Random(f'tasks-{seed}'))
     rng = random.Random(f'outcomes-{seed}')
@@ -258,14 +260,23 @@ def simulate(mechanism: str, cfg: Config, seed: int) -> dict:
     queue: list[Task] = []
     jobs: list[Job] = []
     all_tasks: list[Task] = []
+    done = expired = abandoned = 0
+    welfare = 0.0
 
     for tick in range(cfg.ticks):
         still_running = []
+        flashes = []
         for job in jobs:
             if job.finish > tick:
                 still_running.append(job)
                 continue
+            burned = job.task.real_cost
             settle(job, mechanism, cfg, ledger, rng, tick, queue)
+            accepted = job.task.done_at is not None
+            flashes.append([job.agent.id, int(accepted)])
+            done += accepted
+            abandoned += job.task.abandoned
+            welfare += job.task.value * job.task.quality * accepted - (job.task.real_cost - burned)
         jobs = still_running
 
         queue.extend(stream[tick])
@@ -275,6 +286,7 @@ def simulate(mechanism: str, cfg: Config, seed: int) -> dict:
         for task in queue:
             if tick - task.arrival > cfg.max_wait:
                 task.expired = True
+                expired += 1
                 continue
             idle = [a for a in agents if a.alive and a.busy_until <= tick]
             choice = select(mechanism, task, idle, ledger, cfg)
@@ -282,10 +294,29 @@ def simulate(mechanism: str, cfg: Config, seed: int) -> dict:
                 waiting.append(task)
                 continue
             agent, price = choice
+            agent.busy_from = tick
             agent.busy_until = tick + max(1, round(task.work / agent.speed))
             agent.wins += 1
             jobs.append(Job(task, agent, price, agent.busy_until))
         queue = waiting
+        if trace is not None:
+            trace.append(
+                {
+                    # per agent: state (0 idle, 1 working, 2 bust), progress, capital, jobs taken
+                    'a': [
+                        [
+                            2 if not a.alive else int(a.busy_until > tick),
+                            round((tick - a.busy_from) / max(1, a.busy_until - a.busy_from), 2) if a.busy_until > tick else 0,
+                            round(a.capital, 1),
+                            a.wins,
+                        ]
+                        for a in agents
+                    ],
+                    'q': [round(t.difficulty, 2) for t in queue],
+                    'f': flashes,
+                    'c': [done, expired, abandoned, round(welfare, 1)],
+                }
+            )
 
     return summarize(all_tasks, agents, cfg)
 

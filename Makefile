@@ -1,4 +1,4 @@
-.PHONY: test run sweep ci
+.PHONY: test run sweep ci visuals
 
 test:
 	python3 -m unittest discover -s tests -v
@@ -11,3 +11,6 @@ sweep:
 
 ci: test
 	python3 -m agent_economy run --seeds 3 --ticks 600 --warmup 100 --tail 50
+
+visuals: run
+	uv run --with pillow python -m viz.render

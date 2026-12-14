@@ -5,11 +5,17 @@ can a market of competing agents outperform a centrally orchestrated swarm?
 
 The agents here are a stochastic model, not LLMs. Python 3.12, standard library only.
 
+![The same 12 agents and task stream replayed under a central planner, a lowest-price auction and a reputation-weighted auction](docs/race.gif)
+
 ```
-make run     # baseline, 30 seeds, about 30 seconds
-make sweep   # sensitivity to evaluator noise, overconfidence, load, swarm size, capital
+make run      # baseline, 30 seeds, about 30 seconds
+make sweep    # sensitivity to evaluator noise, overconfidence, load, swarm size, capital
 make test
+make visuals  # re-render the GIFs and charts in docs/ (needs uv, which fetches Pillow)
 ```
+
+`docs/index.html` is an interactive version of the replay: serve `docs/` with
+`python3 -m http.server -d docs` and open it.
 
 ## The model
 
@@ -35,6 +41,8 @@ cost, and it goes bust if its capital falls below zero.
 Each seed replays the same agents and the same task stream under all three mechanisms.
 
 ## Results (30 seeds, mean ± 95% CI)
+
+![Six bar charts comparing the three mechanisms across 30 seeds](docs/results.png)
 
 | metric | central | lowest_price | reputation |
 |---|---|---|---|
@@ -65,8 +73,11 @@ What the numbers say:
   The planner has to learn the same thing from outcomes, and it burns 30% more resources
   per completed task, partly from failed attempts and partly because it takes harder work.
 - The planner finishes more work, and the gap is all in the hard third of tasks (70%
-  against 45%). Agents paid only on success will not take a task whose break-even price is
-  over budget, so hard tasks expire. The market is cheaper partly because it declines work.
+  against 45%). Most of that gap is capital starvation. An agent paid only on success has
+  to front the cost of the work, so a run of rejections can leave a skilled agent solvent
+  but unable to bid; 2 to 4 of the 12 agents end a market run that way. With ten times the
+  starting capital the markets complete 90% of tasks and 68% of hard ones, level with the
+  planner, and still lead it on welfare (5.16 and 5.23 against 4.47 over 10 seeds).
 - Weighting bids by reputation barely moves welfare here. It buys a little quality (0.799
   against 0.787) for a little more spend. Pay-on-success already makes bad agents price
   themselves out or go bust, so reputation has little left to add.
@@ -79,6 +90,16 @@ and starting capital 15 to 500. The market's lead grows as the evaluator gets no
 planner's learned record degrades; self-knowledge does not) and shrinks with more agents or
 with thin starting capital. Reputation weighting helps most at moderate overconfidence and
 stops helping at an overconfidence spread of 2.
+
+## The three modes
+
+| Central planner | Lowest-price auction | Reputation-weighted auction |
+|---|---|---|
+| ![Central planner replay](docs/central.gif) | ![Lowest-price auction replay](docs/lowest_price.gif) | ![Reputation-weighted auction replay](docs/reputation.gif) |
+
+Each clip is seed 4, ticks 1500 to 2099. Agents are sorted by hidden skill, best first.
+A green outline means the evaluator accepted the work and red means it rejected it. In
+both auctions the most skilled agent, A11, sits idle with a capital of 1.
 
 ## Caveats
 
@@ -98,6 +119,7 @@ stops helping at an overconfidence spread of 2.
 
 - An informed planner that sees agents' confidence reports, to split the information
   effect from the incentive effect.
-- Budget escalation for tasks that expire, so the markets can clear hard work at a price.
+- Working-capital credit or partial payment on failure, so skilled agents are not shut out
+  by a bad run.
 - Second-price payment, strategic bidders, and agent entry.
 - Swap the stochastic agents for real LLM agents on a small task set.
