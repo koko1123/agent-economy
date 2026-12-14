@@ -3,7 +3,104 @@
 A small simulation of autonomous agents competing for work, built to answer one question:
 can a market of competing agents outperform a centrally orchestrated swarm?
 
-The agents here are a stochastic model, not LLMs. Python 3.12, standard library only.
+There are two experiments here. The first uses a stochastic model of agents and the
+markets win. The second uses 12 real LLMs and the planner wins. Python 3.12, standard
+library only.
+
+## Real LLM agents: the planner wins
+
+![12 real LLM agents replayed under a central planner, a lowest-price auction and a reputation-weighted auction](docs/real-race.gif)
+
+Twelve models on [Venice](https://venice.ai), from Llama 3.2 3B to Claude Opus 5.5, each
+bid on and attempted the same 180 tasks: 4,320 real calls for $8.57. The tasks are
+generated arithmetic, program-tracing and string-manipulation problems with exact answers,
+so the evaluator is a string compare. In the bid call a model sees the task and states its
+confidence and expected token use without solving it. Its bid is its expected cost divided
+by that confidence, plus a margin.
+
+What a model answers does not depend on who assigned the task, so the three mechanisms are
+replayed over the recorded calls: 100 replays of 2,000 tasks drawn from the 180, measured
+after the first 20%. Costs are real dollars and durations are the measured latencies.
+
+| metric | central | lowest_price | reputation |
+|---|---|---|---|
+| welfare per task (USD x1000) | 21.05 ± 0.04 | 19.44 ± 0.11 | 19.49 ± 0.10 |
+| completed | 98.7% ± 0.1 | 91.5% ± 0.4 | 92.3% ± 0.5 |
+| attempts per task | 1.16 | 1.49 ± 0.01 | 1.49 ± 0.01 |
+| completion time, mean (s) | 13 | 318 ± 14 | 298 ± 19 |
+| real cost per completed task (USD x1000) | 1.46 ± 0.02 | 1.15 ± 0.01 | 1.29 ± 0.11 |
+| share of cost spent on bid calls | 0% | 41.8% ± 0.2 | 42.4% ± 0.3 |
+| top agent share of revenue | 60.1% ± 0.7 | 68.2% ± 0.5 | 67.2% ± 0.6 |
+| agents still solvent at the end | 12.0 | 5.9 ± 0.1 | 6.0 ± 0.1 |
+
+The planner beat both auctions in 100 of 100 replays, by about 8% on welfare. It also beat
+the best single model used alone (Claude Haiku 5.5, 20.80) and reached 94% of an oracle
+that knows every outcome in advance (22.37).
+
+![Stated confidence against actual accuracy for each of the 12 models](docs/real-calibration.png)
+
+- The simulation assumed agents know their own odds. Real models do not. Eleven of the
+  twelve stated a mean confidence between 0.84 and 0.98, while their accuracy ran from 3%
+  to 99%. Llama 3.3 70B claimed 0.98 and was right 19% of the time. The one exception,
+  Claude Haiku 5.5, was underconfident: 0.64 stated, 95% right.
+- Overconfident weak models underbid, win, and fail, which is why the auctions need 1.49
+  attempts per task against the planner's 1.16.
+- Bidding is not free. Reading a task and answering the bid call cost 42% of everything
+  the auctions spent.
+- Those bid fees bankrupt the best models. Claude Opus 5.5 and Claude Sonnet 5.5, the two
+  most accurate agents, went bust in all 10 replays checked: they pay to bid on every task
+  and are undercut on almost all of them. Half the swarm is insolvent by the end, the
+  survivors queue, and mean completion time is 318 seconds against 13.
+- Reputation weighting again adds nothing measurable at baseline: +0.05 ± 0.08.
+
+![Six bar charts comparing the three mechanisms on real LLM agents](docs/real-results.png)
+
+The planner stayed ahead at baseline and in all 10 variants tried (25 replays each):
+
+| variant | central | lowest_price | reputation |
+|---|---|---|---|
+| baseline | 21.05 | 19.44 | 19.49 |
+| bid calls cost nothing | 21.05 | 19.25 | 20.10 |
+| bidders rescale confidence by their own track record | 21.05 | 19.15 | 19.04 |
+| both of the above | 21.05 | 19.76 | 20.35 |
+| 10x starting capital | 21.05 | 15.41 | 16.35 |
+| auction closes after 3s instead of 10s | 21.05 | 20.34 | 20.36 |
+| auction closes after 30s | 21.05 | 18.73 | 18.69 |
+| task budgets x0.25 | 4.72 | 3.66 | 3.66 |
+| task budgets x4 | 88.13 | 75.85 | 80.88 |
+| arrival rate x0.4 | 21.86 | 20.69 | 20.85 |
+| arrival rate x2 | 18.98 | 13.80 | 13.81 |
+
+More capital makes the auctions worse here, the opposite of the simulation, because it
+keeps overconfident models bidding for longer. The closest the market gets is 3% behind,
+with free bids and bidders that correct their confidence from their own results.
+
+Caveats for this experiment:
+
+- The allocation is a replay, not a live market. There is one recorded bid and one
+  recorded answer per model per task, so a retry goes to a different model.
+- Output was capped at 1,200 tokens for a bid and 3,000 for an answer, for every model.
+  DeepSeek V4 Flash spent its bid on hidden reasoning and returned no usable bid for 106
+  of 180 tasks; Gemini 3.8 Flash hit the answer cap on 111.
+- Latencies were measured while the collector was running six calls per model at once.
+- The tasks are synthetic puzzles. Confidence may be better calibrated on other work.
+- The bidding rule is fixed. A model that set its own price might behave differently.
+
+```
+python3 -m agent_economy.real.collect --tasks 180 --limit-usd 40   # needs VENICE_API_KEY
+python3 -m agent_economy.real.replay --seeds 100                    # reads real/calls.jsonl
+uv run --with pillow python -m viz.render_real
+```
+
+`real/calls.jsonl` holds every recorded call, so the replay runs without a key.
+
+![Central planner on real agents](docs/real-central.gif)
+
+![Lowest-price auction on real agents](docs/real-lowest_price.gif)
+
+![Reputation-weighted auction on real agents](docs/real-reputation.gif)
+
+## Simulated agents: the markets win
 
 ![The same 12 agents and task stream replayed under a central planner, a lowest-price auction and a reputation-weighted auction](docs/race.gif)
 
@@ -124,4 +221,4 @@ both auctions the most skilled agent, A11, sits idle with a capital of 1.
 - Working-capital credit or partial payment on failure, so skilled agents are not shut out
   by a bad run.
 - Second-price payment, strategic bidders, and agent entry.
-- Swap the stochastic agents for real LLM agents on a small task set.
+- A live market where the models set their own prices, on tasks that are not puzzles.

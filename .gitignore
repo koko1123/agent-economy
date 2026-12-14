@@ -1,2 +1,4 @@
 __pycache__/
 results.json
+real/pilot*.jsonl
+.DS_Store

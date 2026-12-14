@@ -76,6 +76,22 @@ class Canvas:
         return self.img.resize((self.w, self.h), Image.LANCZOS)
 
 
+def agent_label(meta: dict) -> str:
+    return meta.get('label') or f'A{meta["id"]:02d}'
+
+
+def tag(meta: dict) -> str:
+    return meta.get('tag') or 'skill ' + f'{meta["skill"]:.2f}'.replace('0.', '.')
+
+
+def clock(trace: dict, i: int) -> str:
+    return f't = {i}s' if trace.get('real') else f'tick {trace["start"] + i}'
+
+
+def cash(trace: dict, value: float, word: str = '') -> str:
+    return f'${value:,.2f}' if trace.get('real') else f'{word}{value:,.0f}'
+
+
 def grey(difficulty: float) -> str:
     v = int(70 + 170 * min(1.0, max(0.0, (difficulty - 0.1) / 0.8)))
     return f'#{v:02x}{v:02x}{min(255, v + 6):02x}'
@@ -98,7 +114,7 @@ def panel(c: Canvas, x0: int, mech: str, trace: dict, i: int, scale: dict) -> No
     # Agents, best skill first.
     order = sorted(trace['agents'], key=lambda a: -a['skill'])
     flashes = {}
-    for back in range(STEP + 2):
+    for back in range(trace.get('step', STEP) + 2):
         if i - back >= 0:
             for agent, ok in run[i - back]['f']:
                 flashes.setdefault(agent, ok)
@@ -111,14 +127,14 @@ def panel(c: Canvas, x0: int, mech: str, trace: dict, i: int, scale: dict) -> No
         outline = None if flash is None else (PASS if flash else FAIL)
         c.rect(tx, ty, tw, th, fill=TILE_DIM if bust else TILE, outline=outline, r=6, width=2)
         ink = MUTED if bust else TEXT
-        c.text(tx + 8, ty + 8, f'A{meta["id"]:02d}', 11, ink, mono=True)
-        c.text(tx + tw - 8, ty + 8, f'skill {meta["skill"]:.2f}'[:10].replace('0.', '.'), 10, MUTED, anchor='ra')
+        c.text(tx + 8, ty + 8, meta.get('narrow') or agent_label(meta), 10 if trace.get('real') else 11, ink, mono=not trace.get('real'), bold=bool(trace.get('real')))
+        c.text(tx + tw - 8, ty + 8, tag(meta).split(' right')[0], 10, MUTED, anchor='ra')
         if bust:
             c.text(tx + tw / 2, ty + 46, 'bust', 13, MUTED, anchor='mm')
             continue
         c.rect(tx + 8, ty + 32, tw - 16, 6, fill=GRID, r=3)
         c.rect(tx + 8, ty + 32, max(6, (tw - 16) * min(1.0, capital / scale['capital'])), 6, fill=color, r=3)
-        c.text(tx + 8, ty + 43, f'capital {capital:.0f}', 10, MUTED)
+        c.text(tx + 8, ty + 43, cash(trace, capital, 'capital '), 10, MUTED)
         if state == 1:
             c.rect(tx + 8, ty + 57, tw - 16, 4, fill=GRID, r=2)
             c.rect(tx + 8, ty + 57, max(4, (tw - 16) * progress), 4, fill=TEXT, r=2)
@@ -146,12 +162,12 @@ def panel(c: Canvas, x0: int, mech: str, trace: dict, i: int, scale: dict) -> No
         c.line(pts, color, 2)
     px, py = pts[-1]
     c.dot(px, py, 4, color, ring=SURFACE)
-    c.text(px + 10, py, f'{welfare:,.0f}', 13, TEXT, anchor='lm', mono=True)
+    c.text(px + 10, py, cash(trace, welfare), 13, TEXT, anchor='lm', mono=True)
 
 
-def recent_flashes(run: list, i: int) -> dict:
+def recent_flashes(run: list, i: int, trace: dict) -> dict:
     flashes: dict = {}
-    for back in range(STEP + 2):
+    for back in range(trace.get('step', STEP) + 2):
         if i - back >= 0:
             for agent, ok in run[i - back]['f']:
                 flashes.setdefault(agent, ok)
@@ -166,7 +182,7 @@ def wide_frame(trace: dict, i: int, mech: str, scale: dict) -> Image.Image:
     snap, color = run[i], COLOR[mech]
     c.rect(m, 26, 16, 16, fill=color, r=3)
     c.text(m + 26, 34, NAME[mech], 22, anchor='lm', bold=True)
-    c.text(w - m, 34, f'tick {trace["start"] + i}', 13, MUTED, anchor='rm', mono=True)
+    c.text(w - m, 34, clock(trace, i), 13, MUTED, anchor='rm', mono=True)
     c.text(m, 58, RULE[mech], 14, MUTED)
     c.line([(m, 88), (w - m, 88)], GRID, 1)
 
@@ -177,7 +193,7 @@ def wide_frame(trace: dict, i: int, mech: str, scale: dict) -> Image.Image:
         c.rect(m + (k % 50) * 12, 124 + (k // 50) * 12, 10, 10, fill=grey(diff), r=2)
 
     order = sorted(trace['agents'], key=lambda a: -a['skill'])
-    flashes = recent_flashes(run, i)
+    flashes = recent_flashes(run, i, trace)
     gap, th = 10, 112
     tw = (left_w - 3 * gap) / 4
     for k, meta in enumerate(order):
@@ -187,14 +203,14 @@ def wide_frame(trace: dict, i: int, mech: str, scale: dict) -> Image.Image:
         flash = flashes.get(meta['id']) if not bust else None
         outline = None if flash is None else (PASS if flash else FAIL)
         c.rect(tx, ty, tw, th, fill=TILE_DIM if bust else TILE, outline=outline, r=8, width=2)
-        c.text(tx + 12, ty + 12, f'A{meta["id"]:02d}', 14, MUTED if bust else TEXT, mono=True)
-        c.text(tx + tw - 12, ty + 13, f'skill {meta["skill"]:.2f}'.replace('0.', '.'), 12, MUTED, anchor='ra')
+        c.text(tx + 12, ty + 12, agent_label(meta), 13 if trace.get('real') else 14, MUTED if bust else TEXT, mono=not trace.get('real'), bold=bool(trace.get('real')))
+        c.text(tx + tw - 12, ty + 13 + (13 if trace.get('real') else 0), tag(meta), 12 if not trace.get('real') else 10, MUTED, anchor='ra')
         if bust:
             c.text(tx + tw / 2, ty + 62, 'bust', 15, MUTED, anchor='mm')
             continue
         c.rect(tx + 12, ty + 42, tw - 24, 8, fill=GRID, r=4)
         c.rect(tx + 12, ty + 42, max(8, (tw - 24) * min(1.0, capital / scale['capital'])), 8, fill=color, r=4)
-        c.text(tx + 12, ty + 56, f'capital {capital:.0f}', 12, MUTED)
+        c.text(tx + 12, ty + 56, cash(trace, capital, 'capital '), 12, MUTED)
         if state == 1:
             c.rect(tx + 12, ty + 78, tw - 24, 4, fill=GRID, r=2)
             c.rect(tx + 12, ty + 78, max(4, (tw - 24) * progress), 4, fill=TEXT, r=2)
@@ -222,8 +238,9 @@ def wide_frame(trace: dict, i: int, mech: str, scale: dict) -> Image.Image:
         c.line(pts, color, 3)
     px, py = pts[-1]
     c.dot(px, py, 5, color, ring=SURFACE)
-    c.text(px + 12, py - 14, f'{welfare:,.0f}', 18, TEXT, anchor='lm', mono=True)
-    c.text(m, 650, f'Simulated agents, not LLMs. Seed {trace["seed"]}, one 600-tick window. Agents sorted by hidden skill, best first.', 11, MUTED, anchor='lm')
+    c.text(px + 12, py - 14, cash(trace, welfare), 18, TEXT, anchor='lm', mono=True)
+    note = trace.get('note') or f'Simulated agents, not LLMs. Seed {trace["seed"]}, one 600-tick window. Agents sorted by hidden skill, best first.'
+    c.text(m, 650, note, 11, MUTED, anchor='lm')
     return c.final()
 
 
@@ -232,13 +249,13 @@ def frame(trace: dict, i: int, mechs: tuple[str, ...], scale: dict) -> Image.Ima
         return wide_frame(trace, i, mechs[0], scale)
     width = GUTTER + len(mechs) * (PANEL_W + GUTTER)
     c = Canvas(width, HEIGHT)
-    title = 'Same 12 agents, same task stream, three ways to hand out work' if len(mechs) > 1 else 'Agents competing for tasks'
+    title = trace.get('title') or 'Same 12 agents, same task stream, three ways to hand out work'
     c.text(GUTTER, 26, title, 18 if len(mechs) > 1 else 16, bold=True, anchor='lm')
-    c.text(width - GUTTER, 26, f'tick {trace["start"] + i}', 13, MUTED, anchor='rm', mono=True)
+    c.text(width - GUTTER, 26, clock(trace, i), 13, MUTED, anchor='rm', mono=True)
     c.line([(GUTTER, 46), (width - GUTTER, 46)], GRID, 1)
     for k, mech in enumerate(mechs):
         panel(c, GUTTER + k * (PANEL_W + GUTTER), mech, trace, i, scale)
-    note = f'Simulated agents, not LLMs. Seed {trace["seed"]}, one 600-tick window.'
+    note = trace.get('note') or f'Simulated agents, not LLMs. Seed {trace["seed"]}, one 600-tick window.'
     c.text(GUTTER, 704, note + (' Open tasks: brighter = harder.' if len(mechs) > 1 else ''), 10, MUTED, anchor='lm')
     return c.final()
 
@@ -257,31 +274,39 @@ def save_gif(frames: list[Image.Image], path: Path) -> None:
     print(f'{path}  {path.stat().st_size / 1e6:.1f} MB  {len(frames)} frames')
 
 
-def results_chart(results_path: Path, out: Path) -> None:
-    results = json.loads(results_path.read_text())['results']
-    charts = [
-        ('welfare_per_task', 'Welfare per task', '{:.2f}', 1),
-        ('completion_rate', 'Tasks completed', '{:.0%}', 1),
-        ('completion_hard', 'Hard third completed', '{:.0%}', 1),
-        ('burn_per_done', 'Resource cost per completed task', '{:.2f}', 1),
-        ('time_mean', 'Mean completion time (ticks)', '{:.1f}', 1),
-        ('revenue_gini', 'Revenue Gini across agents', '{:.2f}', 1),
-    ]
+SIM_CHARTS = [
+    ('welfare_per_task', 'Welfare per task', '{:.2f}', 1),
+    ('completion_rate', 'Tasks completed', '{:.0%}', 1),
+    ('completion_hard', 'Hard third completed', '{:.0%}', 1),
+    ('burn_per_done', 'Resource cost per completed task', '{:.2f}', 1),
+    ('time_mean', 'Mean completion time (ticks)', '{:.1f}', 1),
+    ('revenue_gini', 'Revenue Gini across agents', '{:.2f}', 1),
+]
+
+
+def results_chart(
+    results: dict,
+    out: Path,
+    charts: list = SIM_CHARTS,
+    title: str = 'Market vs. central planner, 30 seeds',
+    note: str = 'Simulated agents, not LLMs. Same agents and tasks replayed under each mechanism. Bars start at zero.',
+    whiskers: str = 'whiskers: 95% CI across seeds',
+) -> None:
     cols, cw, ch = 3, 380, 250
     c = Canvas(GUTTER + cols * (cw + GUTTER), 96 + 2 * ch + 30)
-    c.text(GUTTER, 28, 'Market vs. central planner, 30 seeds', 18, bold=True, anchor='lm')
+    c.text(GUTTER, 28, title, 18, bold=True, anchor='lm')
     lx = GUTTER
     for mech in MECHANISMS:
         c.rect(lx, 52, 12, 12, fill=COLOR[mech], r=2)
         c.text(lx + 18, 58, NAME[mech], 12, TEXT, anchor='lm')
         lx += 40 + c.d.textlength(NAME[mech], font=fnt(12)) / S
-    c.text(c.w - GUTTER, 58, 'whiskers: 95% CI across seeds', 11, MUTED, anchor='rm')
-    for k, (key, label, fmt, _) in enumerate(charts):
+    c.text(c.w - GUTTER, 58, whiskers, 11, MUTED, anchor='rm')
+    for k, (key, label, fmt, mult) in enumerate(charts):
         x0, y0 = GUTTER + (k % cols) * (cw + GUTTER), 96 + (k // cols) * ch
         c.text(x0, y0, label, 13, TEXT, bold=True)
         stats = {}
         for mech in MECHANISMS:
-            xs = [r[key] for r in results[mech]]
+            xs = [r[key] * mult for r in results[mech]]
             stats[mech] = (statistics.fmean(xs), 1.96 * statistics.stdev(xs) / len(xs) ** 0.5)
         top = max(m + h for m, h in stats.values()) * 1.12
         base, plot_h, bw = y0 + ch - 50, ch - 100, 56
@@ -299,7 +324,7 @@ def results_chart(results_path: Path, out: Path) -> None:
             c.line([(bx + bw / 2 - 5, lo), (bx + bw / 2 + 5, lo)], TEXT, 1)
             c.text(bx + bw / 2, hi - 8, fmt.format(mean), 12, TEXT, anchor='mb', mono=True)
             c.text(bx + bw / 2, base + 10, NAME[mech].split()[0].replace('-weighted', '').replace('Lowest-price', 'Lowest price'), 10, MUTED, anchor='ma')
-    c.text(GUTTER, c.h - 16, 'Simulated agents, not LLMs. Same agents and tasks replayed under each mechanism. Bars start at zero.', 10, MUTED, anchor='lm')
+    c.text(GUTTER, c.h - 16, note, 10, MUTED, anchor='lm')
     c.final().save(out)
     print(out)
 
@@ -324,8 +349,8 @@ def main() -> None:
     for mech in MECHANISMS:
         save_gif([frame(trace, i, (mech,), scale) for i in indices], docs / f'{mech}.gif')
     if Path('results.json').exists():
-        results_chart(Path('results.json'), docs / 'results.png')
         results = json.loads(Path('results.json').read_text())['results']
+        results_chart(results, docs / 'results.png')
         summary = {}
         for mech in MECHANISMS:
             summary[mech] = {}

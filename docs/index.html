@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent economy replay</title>
-<meta name="claude:search" content="A replay of a simulated agent economy where twelve agents compete for tasks under three allocation mechanisms: a central planner, a lowest-price auction and a reputation-weighted auction. Play, pause and scrub the same task stream under all three side by side, then compare welfare, completion, cost and income concentration across 30 seeds in bar charts and a table. A mechanism design and multi-agent market simulation dashboard.">
+<meta name="claude:search" content="Two experiments on whether a market of AI agents beats a central planner at handing out tasks: one with 12 real LLMs, where the planner wins, and one with simulated agents, where the auctions win. Shows an animated replay, a confidence calibration chart and results charts for a central planner, a lowest-price auction and a reputation-weighted auction. Play, pause and scrub the same task stream under all three side by side, then compare welfare, completion, cost and income concentration across 30 seeds in bar charts and a table. A mechanism design and multi-agent market simulation dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -82,6 +82,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .bars figcaption { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
 .bars text { font-family: var(--mono); font-size: 11px; fill: var(--ink); }
 .bars text.ax { font-family: var(--sans); fill: var(--muted); }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.shots img { width: 100%; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--rule); display: block; }
+.shots img:first-child { grid-column: 1 / -1; }
 .tablewrap { overflow-x: auto; }
 table { border-collapse: collapse; font-size: 13px; width: 100%; min-width: 560px; }
 th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
@@ -97,8 +100,32 @@ a { color: inherit; }
 <main>
 <header>
   <h1>Can a market of agents beat a central planner?</h1>
-  <p class="muted">Twelve simulated agents compete for the same stream of tasks under three ways of handing out work. The agents are a stochastic model, not LLMs. Source: <a href="https://github.com/koko1123/agent-economy">github.com/koko1123/agent-economy</a></p>
+  <p class="muted">Two experiments on the same question. With 12 real LLMs the planner wins. With simulated agents that know their own odds, the markets win. Source: <a href="https://github.com/koko1123/agent-economy">github.com/koko1123/agent-economy</a></p>
 </header>
+
+<section>
+  <h2>Real LLM agents: the planner wins</h2>
+  <p class="muted small" style="margin-bottom:12px">Twelve models, from Llama 3.2 3B to Claude Opus 5.5, each bid on and attempted the same 180 exact-answer tasks: 4,320 real calls. The three mechanisms are replayed over those recorded calls, 100 replays of 2,000 tasks.</p>
+  <div class="findings" aria-label="Real-agent findings" style="margin-bottom:16px">
+    <div class="finding"><b>100 of 100</b><span class="small">replays where the planner beat both auctions, by about 8% on welfare per task.</span></div>
+    <div class="finding"><b>0.84 to 0.98</b><span class="small">mean stated confidence for 11 of the 12 models, while their accuracy ran from 3% to 99%.</span></div>
+    <div class="finding"><b>42%</b><span class="small">of what the auctions spent went on the bid calls themselves.</span></div>
+    <div class="finding"><b>318s vs 13s</b><span class="small">mean completion time, lowest-price auction against planner. Half the swarm goes bust on bid fees and the rest queue.</span></div>
+  </div>
+  <div class="shots">
+    <img src="real-race.gif" alt="Animated replay of 12 real LLM agents under a central planner, a lowest-price auction and a reputation-weighted auction. Opus 5.5 and Sonnet 5.5 go bust in both auctions.">
+    <img src="real-calibration.png" alt="Scatter of mean stated confidence against accuracy for 12 models. Eleven sit between 84% and 98% confidence with accuracy from 3% to 99%; Haiku 5.5 states 64% and is right 95% of the time.">
+    <img src="real-results.png" alt="Bar charts for the three mechanisms on real agents: welfare 21.0, 19.4, 19.5; completed 99%, 92%, 92%; attempts 1.16, 1.49, 1.49; completion time 13, 318, 298 seconds.">
+  </div>
+  <ul style="margin-top:14px">
+    <li>Overconfident weak models underbid, win and fail: 1.49 attempts per task in the auctions against 1.16 for the planner.</li>
+    <li>Claude Opus 5.5 and Claude Sonnet 5.5, the two most accurate agents, went bust in every auction replay checked. They pay to bid on every task and are undercut on almost all of them.</li>
+    <li>The planner stayed ahead in all 10 variants tried, including free bids, bidders that correct their confidence from their own record, and 10x capital. The closest the market got was 3% behind.</li>
+    <li>This is a replay over recorded calls, not a live market, and the tasks are synthetic puzzles.</li>
+  </ul>
+</section>
+
+<h2 style="margin-bottom:-12px">Simulated agents: the markets win</h2>
 
 <section class="findings" aria-label="Headline findings">
   <div class="finding"><b>+18 to 20%</b><span class="small">welfare per task for both auctions over the planner, across 30 seeds. The planner was best in 0 of 30.</span></div>
