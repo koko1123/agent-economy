@@ -93,9 +93,11 @@ stops helping at an overconfidence spread of 2.
 
 ## The three modes
 
-| Central planner | Lowest-price auction | Reputation-weighted auction |
-|---|---|---|
-| ![Central planner replay](docs/central.gif) | ![Lowest-price auction replay](docs/lowest_price.gif) | ![Reputation-weighted auction replay](docs/reputation.gif) |
+![Central planner replay](docs/central.gif)
+
+![Lowest-price auction replay](docs/lowest_price.gif)
+
+![Reputation-weighted auction replay](docs/reputation.gif)
 
 Each clip is seed 4, ticks 1500 to 2099. Agents are sorted by hidden skill, best first.
 A green outline means the evaluator accepted the work and red means it rejected it. In

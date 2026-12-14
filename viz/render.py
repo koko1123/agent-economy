@@ -149,7 +149,87 @@ def panel(c: Canvas, x0: int, mech: str, trace: dict, i: int, scale: dict) -> No
     c.text(px + 10, py, f'{welfare:,.0f}', 13, TEXT, anchor='lm', mono=True)
 
 
+def recent_flashes(run: list, i: int) -> dict:
+    flashes: dict = {}
+    for back in range(STEP + 2):
+        if i - back >= 0:
+            for agent, ok in run[i - back]['f']:
+                flashes.setdefault(agent, ok)
+    return flashes
+
+
+def wide_frame(trace: dict, i: int, mech: str, scale: dict) -> Image.Image:
+    """One mechanism at 16:9: agents on the left, welfare chart on the right."""
+    w, h, m = 1200, 675, 28
+    c = Canvas(w, h)
+    run = trace['runs'][mech]
+    snap, color = run[i], COLOR[mech]
+    c.rect(m, 26, 16, 16, fill=color, r=3)
+    c.text(m + 26, 34, NAME[mech], 22, anchor='lm', bold=True)
+    c.text(w - m, 34, f'tick {trace["start"] + i}', 13, MUTED, anchor='rm', mono=True)
+    c.text(m, 58, RULE[mech], 14, MUTED)
+    c.line([(m, 88), (w - m, 88)], GRID, 1)
+
+    left_w = 600
+    c.text(m, 104, 'OPEN TASKS (brighter = harder)', 10, MUTED)
+    c.text(m + left_w, 104, str(len(snap['q'])), 13, TEXT, anchor='ra', mono=True)
+    for k, diff in enumerate(snap['q'][:100]):
+        c.rect(m + (k % 50) * 12, 124 + (k // 50) * 12, 10, 10, fill=grey(diff), r=2)
+
+    order = sorted(trace['agents'], key=lambda a: -a['skill'])
+    flashes = recent_flashes(run, i)
+    gap, th = 10, 112
+    tw = (left_w - 3 * gap) / 4
+    for k, meta in enumerate(order):
+        state, progress, capital, jobs = snap['a'][meta['id']]
+        tx, ty = m + (k % 4) * (tw + gap), 160 + (k // 4) * (th + gap)
+        bust = state == 2
+        flash = flashes.get(meta['id']) if not bust else None
+        outline = None if flash is None else (PASS if flash else FAIL)
+        c.rect(tx, ty, tw, th, fill=TILE_DIM if bust else TILE, outline=outline, r=8, width=2)
+        c.text(tx + 12, ty + 12, f'A{meta["id"]:02d}', 14, MUTED if bust else TEXT, mono=True)
+        c.text(tx + tw - 12, ty + 13, f'skill {meta["skill"]:.2f}'.replace('0.', '.'), 12, MUTED, anchor='ra')
+        if bust:
+            c.text(tx + tw / 2, ty + 62, 'bust', 15, MUTED, anchor='mm')
+            continue
+        c.rect(tx + 12, ty + 42, tw - 24, 8, fill=GRID, r=4)
+        c.rect(tx + 12, ty + 42, max(8, (tw - 24) * min(1.0, capital / scale['capital'])), 8, fill=color, r=4)
+        c.text(tx + 12, ty + 56, f'capital {capital:.0f}', 12, MUTED)
+        if state == 1:
+            c.rect(tx + 12, ty + 78, tw - 24, 4, fill=GRID, r=2)
+            c.rect(tx + 12, ty + 78, max(4, (tw - 24) * progress), 4, fill=TEXT, r=2)
+        if flash is not None:
+            c.text(tx + tw - 12, ty + 96, '+ pass' if flash else 'x fail', 12, PASS if flash else FAIL, anchor='rm', bold=True)
+        else:
+            c.text(tx + tw - 12, ty + 96, f'{jobs} jobs', 12, MUTED, anchor='rm')
+            if state == 0:
+                c.text(tx + 12, ty + 96, 'idle', 12, MUTED, anchor='lm')
+
+    done, expired, abandoned, welfare = snap['c']
+    for k, (label, value) in enumerate((('completed', done), ('expired, no taker', expired), ('abandoned', abandoned))):
+        cx = m + k * (left_w / 3)
+        c.text(cx, 546, f'{value:.0f}', 30, TEXT, mono=True)
+        c.text(cx, 586, label, 12, MUTED)
+
+    x0, right, top, bottom = m + left_w + 44, w - m - 70, 150, 600
+    c.text(x0, 104, 'WELFARE SO FAR', 10, MUTED)
+    c.text(x0, 120, 'value delivered − resources burned', 12, MUTED)
+    for frac in (0.0, 0.25, 0.5, 0.75, 1.0):
+        y = bottom - frac * (bottom - top)
+        c.line([(x0, y), (right + 60, y)], GRID, 1)
+    pts = [(x0 + (right - x0) * j / (len(run) - 1), bottom - (bottom - top) * max(0.0, run[j]['c'][3]) / scale['welfare']) for j in range(0, i + 1, 2)]
+    if len(pts) > 1:
+        c.line(pts, color, 3)
+    px, py = pts[-1]
+    c.dot(px, py, 5, color, ring=SURFACE)
+    c.text(px + 12, py - 14, f'{welfare:,.0f}', 18, TEXT, anchor='lm', mono=True)
+    c.text(m, 650, f'Simulated agents, not LLMs. Seed {trace["seed"]}, one 600-tick window. Agents sorted by hidden skill, best first.', 11, MUTED, anchor='lm')
+    return c.final()
+
+
 def frame(trace: dict, i: int, mechs: tuple[str, ...], scale: dict) -> Image.Image:
+    if len(mechs) == 1:
+        return wide_frame(trace, i, mechs[0], scale)
     width = GUTTER + len(mechs) * (PANEL_W + GUTTER)
     c = Canvas(width, HEIGHT)
     title = 'Same 12 agents, same task stream, three ways to hand out work' if len(mechs) > 1 else 'Agents competing for tasks'
