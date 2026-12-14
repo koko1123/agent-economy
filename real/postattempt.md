@@ -19,36 +19,36 @@ AUC for predicting its own correctness, within task type and difficulty band (0.
 
 ## A wrong shipped answer costs 0x the task value
 
-| policy | welfare x1000 | vs planner | 95% of splits | ahead in |
-|---|---|---|---|---|
-| planner, priced from records | 20.48 | +0.00 | +0.00 to +0.00 | 0/200 |
-| planner + self-check | 20.10 | -0.38 | -1.31 to +0.94 | 49/200 |
-| planner + second attempt | 20.54 | +0.06 | -1.23 to +1.93 | 94/200 |
-| auction: attempt, self-check, bid | 20.53 | +0.05 | -1.51 to +1.72 | 102/200 |
-| auction: attempt twice, bid | 20.43 | -0.06 | -1.32 to +1.53 | 87/200 |
-| auction: attempt, self-check, cross-agent consensus | 20.68 | +0.19 | -1.51 to +1.75 | 117/200 |
-| oracle | 22.33 | +1.85 | +0.61 to +3.55 | 200/200 |
+| policy | welfare x1000 | vs planner from records | vs planner + second attempt |
+|---|---|---|---|
+| planner, priced from records | 21.32 | +0.00 ± 0.00 | +0.79 ± 0.25 |
+| planner + self-check | 20.62 | -0.70 ± 0.36 | +0.09 ± 0.27 |
+| planner + second attempt | 20.53 | -0.79 ± 0.25 | +0.00 ± 0.00 |
+| auction: attempt, self-check, bid | 21.09 | -0.23 ± 0.37 | +0.56 ± 0.43 |
+| auction: attempt twice, bid | 20.66 | -0.67 ± 0.47 | +0.12 ± 0.51 |
+| auction: attempt, self-check, cross-agent consensus | 21.11 | -0.21 ± 0.37 | +0.57 ± 0.43 |
+| auction: sequential bids carrying evidence | 21.37 | +0.05 ± 0.43 | +0.84 ± 0.47 |
 
 ## A wrong shipped answer costs 1x the task value
 
-| policy | welfare x1000 | vs planner | 95% of splits | ahead in |
-|---|---|---|---|---|
-| planner, priced from records | 19.37 | +0.00 | +0.00 to +0.00 | 0/200 |
-| planner + self-check | 19.19 | -0.18 | -1.59 to +2.83 | 66/200 |
-| planner + second attempt | 19.82 | +0.44 | -1.65 to +3.49 | 118/200 |
-| auction: attempt, self-check, bid | 19.65 | +0.28 | -2.80 to +3.06 | 116/200 |
-| auction: attempt twice, bid | 19.72 | +0.34 | -2.38 to +3.27 | 112/200 |
-| auction: attempt, self-check, cross-agent consensus | 20.00 | +0.63 | -2.26 to +3.52 | 130/200 |
-| oracle | 22.33 | +2.96 | +0.72 to +6.64 | 200/200 |
+| policy | welfare x1000 | vs planner from records | vs planner + second attempt |
+|---|---|---|---|
+| planner, priced from records | 20.84 | +0.00 ± 0.00 | +0.92 ± 0.50 |
+| planner + self-check | 20.34 | -0.50 ± 0.67 | +0.42 ± 0.69 |
+| planner + second attempt | 19.91 | -0.92 ± 0.50 | +0.00 ± 0.00 |
+| auction: attempt, self-check, bid | 20.67 | -0.17 ± 0.72 | +0.75 ± 0.81 |
+| auction: attempt twice, bid | 20.16 | -0.68 ± 0.91 | +0.25 ± 0.98 |
+| auction: attempt, self-check, cross-agent consensus | 20.75 | -0.09 ± 0.70 | +0.84 ± 0.80 |
+| auction: sequential bids carrying evidence | 20.99 | +0.15 ± 0.85 | +1.08 ± 0.92 |
 
 ## A wrong shipped answer costs 3x the task value
 
-| policy | welfare x1000 | vs planner | 95% of splits | ahead in |
-|---|---|---|---|---|
-| planner, priced from records | 16.58 | +0.00 | +0.00 to +0.00 | 0/200 |
-| planner + self-check | 17.06 | +0.48 | -2.12 to +6.07 | 93/200 |
-| planner + second attempt | 17.80 | +1.22 | -2.60 to +7.37 | 125/200 |
-| auction: attempt, self-check, bid | 17.84 | +1.26 | -5.52 to +6.47 | 133/200 |
-| auction: attempt twice, bid | 18.10 | +1.52 | -4.11 to +7.31 | 135/200 |
-| auction: attempt, self-check, cross-agent consensus | 18.86 | +2.27 | -3.81 to +7.96 | 159/200 |
-| oracle | 22.33 | +5.75 | +1.02 to +13.38 | 200/200 |
+| policy | welfare x1000 | vs planner from records | vs planner + second attempt |
+|---|---|---|---|
+| planner, priced from records | 19.64 | +0.00 ± 0.00 | +0.40 ± 1.37 |
+| planner + self-check | 19.27 | -0.37 ± 0.93 | +0.03 ± 0.89 |
+| planner + second attempt | 19.24 | -0.40 ± 1.37 | +0.00 ± 0.00 |
+| auction: attempt, self-check, bid | 19.79 | +0.15 ± 1.35 | +0.56 ± 0.96 |
+| auction: attempt twice, bid | 19.14 | -0.50 ± 1.91 | -0.10 ± 1.59 |
+| auction: attempt, self-check, cross-agent consensus | 19.83 | +0.19 ± 1.22 | +0.59 ± 0.82 |
+| auction: sequential bids carrying evidence | 20.23 | +0.59 ± 1.80 | +0.99 ± 1.51 |

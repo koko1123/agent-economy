@@ -4,10 +4,11 @@ The setting changes in one way from replay.py: there is no free evaluator. Whate
 coordinator accepts is shipped, and a wrong shipped answer costs `penalty` times the task's value.
 An attempt that produces no answer at all is still visibly a failure.
 
-Policies are compared per task with no queueing. Track records and signal calibration are fitted
-on a random half of the tasks and scored on the other half, over many splits.
+Policies are compared per task with no queueing. Track records, signal calibration and thresholds
+are fitted on nine tenths of the tasks and scored on the rest (10-fold, repeated 20 times), so the
+confidence intervals are over tasks.
 
-Usage: python3 -m agent_economy.real.postattempt --splits 200
+Usage: python3 -m agent_economy.real.postattempt
 """
 
 from __future__ import annotations
@@ -150,6 +151,21 @@ class Model:
                 rows = [o for o in answered if o.has2 and (o.answer2 == o.answer) == flag]
                 self.p_agree[a][flag] = (2 * base + sum(o.correct for o in rows)) / (2 + len(rows))
 
+        # How often an answer is right when 2, or 3 or more, different cheap agents land on it.
+        pool = cheap_pool(d, train)
+        hits, seen = {2: 0, 3: 0}, {2: 0, 3: 0}
+        for t in train:
+            groups: dict = defaultdict(list)
+            for a in pool:
+                if d.obs[a][t].answer is not None:
+                    groups[d.obs[a][t].answer].append(a)
+            for members in groups.values():
+                if len(members) >= 2:
+                    n = min(len(members), 3)
+                    seen[n] += 1
+                    hits[n] += d.obs[members[0]][t].correct
+        self.p_cons = {n: (1 + hits[n]) / (2 + seen[n]) for n in (2, 3)}
+
     @staticmethod
     def bin(confidence: float) -> int:
         return sum(confidence >= cut for cut in CUTS)
@@ -253,6 +269,46 @@ def attempt_then_bid(d: Data, m: Model, t: int, penalty: float, signal: str, thr
     return -spent
 
 
+def evidence_auction(d: Data, m: Model, t: int, penalty: float, threshold: float, k: int, pool: list[int], **_) -> float:
+    """Cheap agents attempt one at a time and each bid carries its evidence: agreement with an
+    earlier bidder, or failing that the agent's own second attempt. The first bid that clears
+    the threshold wins. No credible bid: escalate by track record, and an escalated answer that
+    matches a cheap bidder's is taken as confirmed."""
+    breakeven, spent = penalty / (1 + penalty), 0.0
+    speculators = m.ranked(t, penalty, pool)[:k]
+    answers: dict = defaultdict(list)
+    best = (0.0, None)
+    for a in speculators:
+        o = d.obs[a][t]
+        spent += o.usd
+        if o.answer is None:
+            continue
+        answers[o.answer].append(a)
+        if len(answers[o.answer]) >= 2:
+            p = m.p_cons[min(len(answers[o.answer]), 3)]
+        elif o.has2:
+            spent += o.usd2
+            p = m.p_agree[a][o.answer2 == o.answer]
+        else:
+            p = m.prior(a, t)
+        if p > best[0]:
+            best = (p, a)
+        if p >= threshold:
+            return ship(d, a, t, penalty) - spent
+    for a in m.ranked(t, penalty):
+        if a in speculators:
+            continue
+        if m.prior(a, t) < breakeven:
+            break
+        o = d.obs[a][t]
+        spent += o.usd
+        if o.answer is not None:
+            return ship(d, a, t, penalty) - spent
+    if best[1] is not None and best[0] >= breakeven:
+        return ship(d, best[1], t, penalty) - spent
+    return -spent
+
+
 def oracle(d: Data, t: int, penalty: float) -> float:
     return max(0.0, max(d.value[t] * o.correct - o.usd for row in d.obs for o in [row[t]]))
 
@@ -269,6 +325,7 @@ POLICIES = {
     'auction: attempt, self-check, bid': (attempt_then_bid, {'signal': 'check', 'consensus': False}),
     'auction: attempt twice, bid': (attempt_then_bid, {'signal': 'agree', 'consensus': False}),
     'auction: attempt, self-check, cross-agent consensus': (attempt_then_bid, {'signal': 'check', 'consensus': True}),
+    'auction: sequential bids carrying evidence': (evidence_auction, {}),
 }
 GRID = [{'threshold': th, 'k': k} for th in (0.7, 0.8, 0.9, 0.95, 0.98) for k in (2, 3, 4)]
 
@@ -292,6 +349,32 @@ def evaluate(d: Data, penalty: float, splits: int, seed: int = 0) -> dict:
     return scores
 
 
+def cross_fit(d: Data, penalty: float, repeats: int = 20, folds: int = 10) -> dict:
+    """Score every task with records and thresholds fitted on the other folds. Returns per-task
+    welfare (x1000) averaged over repeats, so that tasks are the unit a confidence interval is over."""
+    n = len(d.tasks)
+    total = {name: [0.0] * n for name in POLICIES}
+    for r in range(repeats):
+        order = list(range(n))
+        random.Random(f'cv-{r}').shuffle(order)
+        for f in range(folds):
+            test = order[f::folds]
+            held = set(test)
+            train = [t for t in order if t not in held]
+            m = Model(d, train)
+            pool = cheap_pool(d, train)
+            for name, (fn, fixed) in POLICIES.items():
+                best = max(GRID, key=lambda g: sum(fn(d, m, t, penalty, pool=pool, **fixed, **g) for t in train))
+                for t in test:
+                    total[name][t] += 1000 * fn(d, m, t, penalty, pool=pool, **fixed, **best) / repeats
+    return total
+
+
+def paired(xs: list[float], ys: list[float]) -> tuple[float, float]:
+    diff = [x - y for x, y in zip(xs, ys)]
+    return statistics.fmean(diff), 1.96 * statistics.stdev(diff) / len(diff) ** 0.5
+
+
 def summarize(scores: dict) -> dict:
     ref = scores['planner, priced from records']
     out = {}
@@ -310,15 +393,17 @@ def summarize(scores: dict) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument('--splits', type=int, default=200)
     parser.add_argument('--json', default='real/postattempt.json')
+    parser.add_argument('--drop', nargs='*', default=[], help='models to leave out of the roster')
     args = parser.parse_args()
     d = load()
+    keep = [i for i, a in enumerate(d.agents) if a not in args.drop]
+    d = Data([d.agents[i] for i in keep], d.tasks, [d.obs[i] for i in keep], d.value, d.cell)
     from .replay import calibration as bid_calibration, load as load_matrix  # noqa: E402
 
     matrix = load_matrix()
     before = {}
-    for a, name in enumerate(matrix.agents):  # within-cell AUC of the pre-attempt confidence, for comparison
+    for a, name in enumerate(matrix.agents):  # all models; within-cell AUC of the pre-attempt confidence, for comparison
         num = den = 0.0
         for k in range(len(TYPES) * BANDS):
             pairs = [(c.confidence, c.correct) for t, c in enumerate(matrix.cells[a]) if d.cell[t] == k and c.confidence is not None]
@@ -341,14 +426,19 @@ def main() -> None:
         )
 
     dump = {'quality': quality, 'penalties': {}}
+    twin = 'planner + second attempt'
     for penalty in (0.0, 1.0, 3.0):
-        summary = summarize(evaluate(d, penalty, args.splits))
-        dump['penalties'][str(penalty)] = summary
+        per_task = cross_fit(d, penalty)
+        ref = per_task['planner, priced from records']
         print(f'\n## A wrong shipped answer costs {penalty:g}x the task value\n')
-        print('| policy | welfare x1000 | vs planner | 95% of splits | ahead in |')
-        print('|---|---|---|---|---|')
-        for name, v in summary.items():
-            print(f'| {name} | {v["welfare"]:.2f} | {v["diff"]:+.2f} | {v["lo"]:+.2f} to {v["hi"]:+.2f} | {v["ahead"]}/{v["splits"]} |', flush=True)
+        print('| policy | welfare x1000 | vs planner from records | vs planner + second attempt |')
+        print('|---|---|---|---|')
+        dump['penalties'][str(penalty)] = {}
+        for name, xs in per_task.items():
+            a_mean, a_half = paired(xs, ref)
+            b_mean, b_half = paired(xs, per_task[twin])
+            dump['penalties'][str(penalty)][name] = {'welfare': statistics.fmean(xs), 'vs_records': [a_mean, a_half], 'vs_twin': [b_mean, b_half]}
+            print(f'| {name} | {statistics.fmean(xs):.2f} | {a_mean:+.2f} ± {a_half:.2f} | {b_mean:+.2f} ± {b_half:.2f} |', flush=True)
     Path(args.json).write_text(json.dumps(dump, indent=1))
 
 

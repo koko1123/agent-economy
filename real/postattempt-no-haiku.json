@@ -1,0 +1,364 @@
+{
+ "quality": [
+  {
+   "agent": "claude-opus-5-5",
+   "accuracy": 0.9944444444444445,
+   "no_answer": 0.0,
+   "auc_before": 0.4423076923076923,
+   "auc_check": null,
+   "auc_agree": 0.9772727272727273,
+   "right_if_agree": 1.0,
+   "right_if_differ": 0.5,
+   "agree_rate": 0.9878048780487805
+  },
+  {
+   "agent": "claude-sonnet-5-5",
+   "accuracy": 0.9722222222222222,
+   "no_answer": 0.0,
+   "auc_before": 0.24157303370786518,
+   "auc_check": 0.9022988505747126,
+   "auc_agree": 0.7471910112359551,
+   "right_if_agree": 0.9883720930232558,
+   "right_if_differ": 0.625,
+   "agree_rate": 0.9555555555555556
+  },
+  {
+   "agent": "deepseek-v4-flash",
+   "accuracy": 0.6611111111111111,
+   "no_answer": 0.3388888888888889,
+   "auc_before": 0.5970873786407767,
+   "auc_check": null,
+   "auc_agree": null,
+   "right_if_agree": 1.0,
+   "right_if_differ": 1.0,
+   "agree_rate": 0.8907563025210085
+  },
+  {
+   "agent": "gemini-3-8-flash",
+   "accuracy": 0.35555555555555557,
+   "no_answer": 0.6166666666666667,
+   "auc_before": 0.6686567164179105,
+   "auc_check": null,
+   "auc_agree": 1.0,
+   "right_if_agree": 1.0,
+   "right_if_differ": 0.7142857142857143,
+   "agree_rate": 0.6666666666666666
+  },
+  {
+   "agent": "google-gemma-3-27b-it",
+   "accuracy": 0.31666666666666665,
+   "no_answer": 0.005555555555555536,
+   "auc_before": 0.6082251082251082,
+   "auc_check": 0.5065075921908894,
+   "auc_agree": 0.779826464208243,
+   "right_if_agree": 0.8775510204081632,
+   "right_if_differ": 0.1076923076923077,
+   "agree_rate": 0.2737430167597765
+  },
+  {
+   "agent": "llama-3.2-3b",
+   "accuracy": 0.027777777777777776,
+   "no_answer": 0.11111111111111116,
+   "auc_before": 0.7857142857142857,
+   "auc_check": 0.5538461538461539,
+   "auc_agree": 0.7,
+   "right_if_agree": 0.6666666666666666,
+   "right_if_differ": 0.01910828025477707,
+   "agree_rate": 0.01875
+  },
+  {
+   "agent": "llama-3.3-70b",
+   "accuracy": 0.18888888888888888,
+   "no_answer": 0.0,
+   "auc_before": 0.5173501577287066,
+   "auc_check": 0.5457413249211357,
+   "auc_agree": 0.7949526813880127,
+   "right_if_agree": 0.8333333333333334,
+   "right_if_differ": 0.06,
+   "agree_rate": 0.16666666666666666
+  },
+  {
+   "agent": "mistral-small-3-2-24b-instruct",
+   "accuracy": 0.35,
+   "no_answer": 0.21666666666666667,
+   "auc_before": 0.5792079207920792,
+   "auc_check": 0.5845323741007195,
+   "auc_agree": 0.7086330935251799,
+   "right_if_agree": 0.8958333333333334,
+   "right_if_differ": 0.21505376344086022,
+   "agree_rate": 0.3404255319148936
+  },
+  {
+   "agent": "openai-gpt-4o-mini-2024-07-18",
+   "accuracy": 0.08333333333333333,
+   "no_answer": 0.011111111111111072,
+   "auc_before": 0.6144578313253012,
+   "auc_check": 0.7028112449799196,
+   "auc_agree": 0.6184738955823293,
+   "right_if_agree": 0.35714285714285715,
+   "right_if_differ": 0.06097560975609756,
+   "agree_rate": 0.07865168539325842
+  },
+  {
+   "agent": "openai-gpt-6-luna",
+   "accuracy": 0.6333333333333333,
+   "no_answer": 0.0,
+   "auc_before": 0.5205479452054794,
+   "auc_check": 0.5948051948051948,
+   "auc_agree": 0.7636986301369864,
+   "right_if_agree": 0.853448275862069,
+   "right_if_differ": 0.234375,
+   "agree_rate": 0.6444444444444445
+  },
+  {
+   "agent": "openai-gpt-oss-120b",
+   "accuracy": 0.8388888888888889,
+   "no_answer": 0.0,
+   "auc_before": 0.6596638655462185,
+   "auc_check": 0.684331797235023,
+   "auc_agree": 0.8126614987080103,
+   "right_if_agree": 0.9530201342281879,
+   "right_if_differ": 0.2903225806451613,
+   "agree_rate": 0.8277777777777777
+  }
+ ],
+ "penalties": {
+  "0.0": {
+   "planner, priced from records": {
+    "welfare": 20.55084623888889,
+    "vs_records": [
+     0.0,
+     0.0
+    ],
+    "vs_twin": [
+     0.883647783333333,
+     0.9343814115396271
+    ]
+   },
+   "planner + self-check": {
+    "welfare": 17.54853065361111,
+    "vs_records": [
+     -3.0023155852777776,
+     0.8840120320137724
+    ],
+    "vs_twin": [
+     -2.118667801944445,
+     1.043522135934161
+    ]
+   },
+   "planner + second attempt": {
+    "welfare": 19.667198455555557,
+    "vs_records": [
+     -0.883647783333333,
+     0.9343814115396271
+    ],
+    "vs_twin": [
+     0.0,
+     0.0
+    ]
+   },
+   "auction: attempt, self-check, bid": {
+    "welfare": 17.481378253888888,
+    "vs_records": [
+     -3.0694679849999993,
+     1.1545228549301794
+    ],
+    "vs_twin": [
+     -2.185820201666666,
+     1.0952212307550278
+    ]
+   },
+   "auction: attempt twice, bid": {
+    "welfare": 19.860251346944445,
+    "vs_records": [
+     -0.6905948919444448,
+     0.9818920068031335
+    ],
+    "vs_twin": [
+     0.19305289138888826,
+     0.7371400019047752
+    ]
+   },
+   "auction: attempt, self-check, cross-agent consensus": {
+    "welfare": 19.400471246388893,
+    "vs_records": [
+     -1.1503749924999993,
+     0.9018916405228381
+    ],
+    "vs_twin": [
+     -0.26672720916666615,
+     1.0854295602718103
+    ]
+   },
+   "auction: sequential bids carrying evidence": {
+    "welfare": 21.359617280000002,
+    "vs_records": [
+     0.8087710411111109,
+     0.6451708623442989
+    ],
+    "vs_twin": [
+     1.6924188244444438,
+     0.8016788598013349
+    ]
+   }
+  },
+  "1.0": {
+   "planner, priced from records": {
+    "welfare": 18.817192880555556,
+    "vs_records": [
+     0.0,
+     0.0
+    ],
+    "vs_twin": [
+     0.5445262174999999,
+     1.600583382469621
+    ]
+   },
+   "planner + self-check": {
+    "welfare": 15.615518393055558,
+    "vs_records": [
+     -3.2016744874999996,
+     1.348619036019961
+    ],
+    "vs_twin": [
+     -2.6571482700000004,
+     1.577430885505259
+    ]
+   },
+   "planner + second attempt": {
+    "welfare": 18.272666663055556,
+    "vs_records": [
+     -0.5445262174999999,
+     1.600583382469621
+    ],
+    "vs_twin": [
+     0.0,
+     0.0
+    ]
+   },
+   "auction: attempt, self-check, bid": {
+    "welfare": 15.19432256138889,
+    "vs_records": [
+     -3.6228703191666662,
+     2.2257581200542593
+    ],
+    "vs_twin": [
+     -3.078344101666666,
+     1.5496786307457866
+    ]
+   },
+   "auction: attempt twice, bid": {
+    "welfare": 18.773601346944442,
+    "vs_records": [
+     -0.04359153361111158,
+     1.9409579153035617
+    ],
+    "vs_twin": [
+     0.5009346838888883,
+     1.2499164869117114
+    ]
+   },
+   "auction: attempt, self-check, cross-agent consensus": {
+    "welfare": 18.980952373055555,
+    "vs_records": [
+     0.16375949250000066,
+     1.5294908202881328
+    ],
+    "vs_twin": [
+     0.7082857100000005,
+     1.3791306972291806
+    ]
+   },
+   "auction: sequential bids carrying evidence": {
+    "welfare": 21.007450613333333,
+    "vs_records": [
+     2.1902577327777775,
+     1.3783598331652658
+    ],
+    "vs_twin": [
+     2.734783950277777,
+     1.1338617764707297
+    ]
+   }
+  },
+  "3.0": {
+   "planner, priced from records": {
+    "welfare": 14.936215013888889,
+    "vs_records": [
+     0.0,
+     0.0
+    ],
+    "vs_twin": [
+     0.9015175013888893,
+     1.7538468793360924
+    ]
+   },
+   "planner + self-check": {
+    "welfare": 13.236802998611113,
+    "vs_records": [
+     -1.6994120152777779,
+     1.8123845132668202
+    ],
+    "vs_twin": [
+     -0.7978945138888888,
+     1.6152225448655975
+    ]
+   },
+   "planner + second attempt": {
+    "welfare": 14.0346975125,
+    "vs_records": [
+     -0.9015175013888893,
+     1.7538468793360924
+    ],
+    "vs_twin": [
+     0.0,
+     0.0
+    ]
+   },
+   "auction: attempt, self-check, bid": {
+    "welfare": 12.868850335833335,
+    "vs_records": [
+     -2.0673646780555557,
+     2.6215861166377668
+    ],
+    "vs_twin": [
+     -1.1658471766666665,
+     2.1486131949631675
+    ]
+   },
+   "auction: attempt twice, bid": {
+    "welfare": 14.696381166944445,
+    "vs_records": [
+     -0.2398338469444446,
+     2.8787319770963307
+    ],
+    "vs_twin": [
+     0.6616836544444444,
+     2.5764444009612846
+    ]
+   },
+   "auction: attempt, self-check, cross-agent consensus": {
+    "welfare": 17.431673742222223,
+    "vs_records": [
+     2.495458728333334,
+     2.034776316648866
+    ],
+    "vs_twin": [
+     3.3969762297222226,
+     1.8920039472594847
+    ]
+   },
+   "auction: sequential bids carrying evidence": {
+    "welfare": 19.990183946666665,
+    "vs_records": [
+     5.053968932777777,
+     2.5330388034154225
+    ],
+    "vs_twin": [
+     5.955486434166667,
+     2.3699052966306606
+    ]
+   }
+  }
+ }
+}
