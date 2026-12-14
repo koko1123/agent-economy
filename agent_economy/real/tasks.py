@@ -115,10 +115,15 @@ def normalize(text: str) -> str:
     return text.strip().strip('`"\'*. ').replace(',', '').lower()
 
 
-def grade(task: RealTask, response: str) -> bool:
-    """Exact match on whatever follows the last 'ANSWER:' in the response."""
+def extract(response: str) -> str | None:
+    """Whatever follows the last 'ANSWER:' in the response, normalized, or None if there is none."""
     marker = response.upper().rfind('ANSWER:')
     if marker < 0:
-        return False
+        return None
     lines = response[marker + 7:].strip().splitlines()
-    return bool(lines) and normalize(lines[0]) == normalize(task.answer)
+    return normalize(lines[0]) if lines else None
+
+
+def grade(task: RealTask, response: str) -> bool:
+    """Exact match on the extracted answer."""
+    return extract(response) == normalize(task.answer)

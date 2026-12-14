@@ -1,0 +1,312 @@
+{
+ "quality": [
+  {
+   "agent": "claude-haiku-5-5",
+   "accuracy": 0.95,
+   "no_answer": 0.005555555555555536,
+   "auc_before": 0.5620915032679739,
+   "auc_check": 1.0,
+   "auc_agree": 0.737410071942446,
+   "right_if_agree": 0.9818181818181818,
+   "right_if_differ": 0.6428571428571429,
+   "agree_rate": 0.9217877094972067
+  },
+  {
+   "agent": "claude-opus-5-5",
+   "accuracy": 0.9944444444444445,
+   "no_answer": 0.0,
+   "auc_before": 0.4423076923076923,
+   "auc_check": null,
+   "auc_agree": 0.9772727272727273,
+   "right_if_agree": 1.0,
+   "right_if_differ": 0.5,
+   "agree_rate": 0.9878048780487805
+  },
+  {
+   "agent": "claude-sonnet-5-5",
+   "accuracy": 0.9722222222222222,
+   "no_answer": 0.0,
+   "auc_before": 0.24157303370786518,
+   "auc_check": 0.9022988505747126,
+   "auc_agree": 0.7471910112359551,
+   "right_if_agree": 0.9883720930232558,
+   "right_if_differ": 0.625,
+   "agree_rate": 0.9555555555555556
+  },
+  {
+   "agent": "deepseek-v4-flash",
+   "accuracy": 0.6611111111111111,
+   "no_answer": 0.3388888888888889,
+   "auc_before": 0.5970873786407767,
+   "auc_check": null,
+   "auc_agree": null,
+   "right_if_agree": 1.0,
+   "right_if_differ": 1.0,
+   "agree_rate": 0.8907563025210085
+  },
+  {
+   "agent": "gemini-3-8-flash",
+   "accuracy": 0.35555555555555557,
+   "no_answer": 0.6166666666666667,
+   "auc_before": 0.6686567164179105,
+   "auc_check": null,
+   "auc_agree": 1.0,
+   "right_if_agree": 1.0,
+   "right_if_differ": 0.7142857142857143,
+   "agree_rate": 0.6666666666666666
+  },
+  {
+   "agent": "google-gemma-3-27b-it",
+   "accuracy": 0.31666666666666665,
+   "no_answer": 0.005555555555555536,
+   "auc_before": 0.6082251082251082,
+   "auc_check": 0.5065075921908894,
+   "auc_agree": 0.779826464208243,
+   "right_if_agree": 0.8775510204081632,
+   "right_if_differ": 0.1076923076923077,
+   "agree_rate": 0.2737430167597765
+  },
+  {
+   "agent": "llama-3.2-3b",
+   "accuracy": 0.027777777777777776,
+   "no_answer": 0.11111111111111116,
+   "auc_before": 0.7857142857142857,
+   "auc_check": 0.5538461538461539,
+   "auc_agree": 0.7,
+   "right_if_agree": 0.6666666666666666,
+   "right_if_differ": 0.01910828025477707,
+   "agree_rate": 0.01875
+  },
+  {
+   "agent": "llama-3.3-70b",
+   "accuracy": 0.18888888888888888,
+   "no_answer": 0.0,
+   "auc_before": 0.5173501577287066,
+   "auc_check": 0.5457413249211357,
+   "auc_agree": 0.7949526813880127,
+   "right_if_agree": 0.8333333333333334,
+   "right_if_differ": 0.06,
+   "agree_rate": 0.16666666666666666
+  },
+  {
+   "agent": "mistral-small-3-2-24b-instruct",
+   "accuracy": 0.35,
+   "no_answer": 0.21666666666666667,
+   "auc_before": 0.5792079207920792,
+   "auc_check": 0.5845323741007195,
+   "auc_agree": 0.7086330935251799,
+   "right_if_agree": 0.8958333333333334,
+   "right_if_differ": 0.21505376344086022,
+   "agree_rate": 0.3404255319148936
+  },
+  {
+   "agent": "openai-gpt-4o-mini-2024-07-18",
+   "accuracy": 0.08333333333333333,
+   "no_answer": 0.011111111111111072,
+   "auc_before": 0.6144578313253012,
+   "auc_check": 0.7028112449799196,
+   "auc_agree": 0.6184738955823293,
+   "right_if_agree": 0.35714285714285715,
+   "right_if_differ": 0.06097560975609756,
+   "agree_rate": 0.07865168539325842
+  },
+  {
+   "agent": "openai-gpt-6-luna",
+   "accuracy": 0.6333333333333333,
+   "no_answer": 0.0,
+   "auc_before": 0.5205479452054794,
+   "auc_check": 0.5948051948051948,
+   "auc_agree": 0.7636986301369864,
+   "right_if_agree": 0.853448275862069,
+   "right_if_differ": 0.234375,
+   "agree_rate": 0.6444444444444445
+  },
+  {
+   "agent": "openai-gpt-oss-120b",
+   "accuracy": 0.8388888888888889,
+   "no_answer": 0.0,
+   "auc_before": 0.6596638655462185,
+   "auc_check": 0.684331797235023,
+   "auc_agree": 0.8126614987080103,
+   "right_if_agree": 0.9530201342281879,
+   "right_if_differ": 0.2903225806451613,
+   "agree_rate": 0.8277777777777777
+  }
+ ],
+ "penalties": {
+  "0.0": {
+   "planner, priced from records": {
+    "welfare": 20.484669309444442,
+    "diff": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "ahead": 0,
+    "splits": 200
+   },
+   "planner + self-check": {
+    "welfare": 20.10471882511111,
+    "diff": -0.37995048433333345,
+    "lo": -1.3117610000000042,
+    "hi": 0.9384505555555585,
+    "ahead": 49,
+    "splits": 200
+   },
+   "planner + second attempt": {
+    "welfare": 20.539895754944446,
+    "diff": 0.05522644549999999,
+    "lo": -1.2311676666666678,
+    "hi": 1.929830333333335,
+    "ahead": 94,
+    "splits": 200
+   },
+   "auction: attempt, self-check, bid": {
+    "welfare": 20.530825777833332,
+    "diff": 0.04615646838888903,
+    "lo": -1.5104943222222218,
+    "hi": 1.7204863888888902,
+    "ahead": 102,
+    "splits": 200
+   },
+   "auction: attempt twice, bid": {
+    "welfare": 20.42698974211111,
+    "diff": -0.057679567333333244,
+    "lo": -1.3169801111111106,
+    "hi": 1.5257640000000023,
+    "ahead": 87,
+    "splits": 200
+   },
+   "auction: attempt, self-check, cross-agent consensus": {
+    "welfare": 20.677236949111112,
+    "diff": 0.19256763966666676,
+    "lo": -1.5104943222222218,
+    "hi": 1.751018022222219,
+    "ahead": 117,
+    "splits": 200
+   },
+   "oracle": {
+    "welfare": 22.332611988055554,
+    "diff": 1.847942678611111,
+    "lo": 0.6106819999999971,
+    "hi": 3.545791888888889,
+    "ahead": 200,
+    "splits": 200
+   }
+  },
+  "1.0": {
+   "planner, priced from records": {
+    "welfare": 19.374755815,
+    "diff": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "ahead": 0,
+    "splits": 200
+   },
+   "planner + self-check": {
+    "welfare": 19.19156817988889,
+    "diff": -0.1831876351111109,
+    "lo": -1.5932782222222244,
+    "hi": 2.830509522222222,
+    "ahead": 66,
+    "splits": 200
+   },
+   "planner + second attempt": {
+    "welfare": 19.818760685166666,
+    "diff": 0.44400487016666673,
+    "lo": -1.653102322222221,
+    "hi": 3.4931532333333344,
+    "ahead": 118,
+    "splits": 200
+   },
+   "auction: attempt, self-check, bid": {
+    "welfare": 19.650983445833333,
+    "diff": 0.2762276308333335,
+    "lo": -2.803121866666668,
+    "hi": 3.0579311888888903,
+    "ahead": 116,
+    "splits": 200
+   },
+   "auction: attempt twice, bid": {
+    "welfare": 19.715739944166668,
+    "diff": 0.34098412916666687,
+    "lo": -2.382200777777779,
+    "hi": 3.2681534444444456,
+    "ahead": 112,
+    "splits": 200
+   },
+   "auction: attempt, self-check, cross-agent consensus": {
+    "welfare": 20.004524614166666,
+    "diff": 0.6297687991666668,
+    "lo": -2.258848166666663,
+    "hi": 3.5222238000000026,
+    "ahead": 130,
+    "splits": 200
+   },
+   "oracle": {
+    "welfare": 22.332611988055554,
+    "diff": 2.957856173055556,
+    "lo": 0.7154531666666664,
+    "hi": 6.6397918888888885,
+    "ahead": 200,
+    "splits": 200
+   }
+  },
+  "3.0": {
+   "planner, priced from records": {
+    "welfare": 16.581400175000002,
+    "diff": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "ahead": 0,
+    "splits": 200
+   },
+   "planner + self-check": {
+    "welfare": 17.063979231333334,
+    "diff": 0.48257905633333353,
+    "lo": -2.120799555555557,
+    "hi": 6.0688677222222225,
+    "ahead": 93,
+    "splits": 200
+   },
+   "planner + second attempt": {
+    "welfare": 17.801859689666667,
+    "diff": 1.2204595146666666,
+    "lo": -2.5983097111111118,
+    "hi": 7.36720166666667,
+    "ahead": 125,
+    "splits": 200
+   },
+   "auction: attempt, self-check, bid": {
+    "welfare": 17.842934675277778,
+    "diff": 1.261534500277778,
+    "lo": -5.5173981111111114,
+    "hi": 6.473748944444445,
+    "ahead": 133,
+    "splits": 200
+   },
+   "auction: attempt twice, bid": {
+    "welfare": 18.098553443666667,
+    "diff": 1.5171532686666669,
+    "lo": -4.113590555555556,
+    "hi": 7.306734555555554,
+    "ahead": 135,
+    "splits": 200
+   },
+   "auction: attempt, self-check, cross-agent consensus": {
+    "welfare": 18.85576435577778,
+    "diff": 2.2743641807777784,
+    "lo": -3.8062257222222176,
+    "hi": 7.960505300000001,
+    "ahead": 159,
+    "splits": 200
+   },
+   "oracle": {
+    "welfare": 22.332611988055554,
+    "diff": 5.751211813055555,
+    "lo": 1.0225128333333302,
+    "hi": 13.381091444444445,
+    "ahead": 200,
+    "splits": 200
+   }
+  }
+ }
+}
